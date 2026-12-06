@@ -34,7 +34,7 @@ def seed_initial_data() -> None:
                     # Essencial (50%)
                     Category(name="Dízimo", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
                     Category(name="Moradia", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
-                    Category(name="Alimentação", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
+                    Category(name="Mercado", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
                     Category(name="Saúde", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
                     Category(name="Educação", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
                     Category(name="Combustível", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
