@@ -27,16 +27,35 @@ def seed_initial_data() -> None:
         if db.scalar(select(Category.id).limit(1)) is None:
             db.add_all(
                 [
+                    # Entradas
                     Category(name="Salário", bucket=BudgetBucket.METAS_20, flow_type=FlowType.ENTRADA),
+                    Category(name="Renda Extra", bucket=BudgetBucket.METAS_20, flow_type=FlowType.ENTRADA),
+
+                    # Essencial (50%)
+                    Category(name="Dízimo", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
                     Category(name="Moradia", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
                     Category(name="Alimentação", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
-                    Category(name="Transporte", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
-                    Category(name="Educação", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
                     Category(name="Saúde", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
-                    Category(name="Dízimo", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
-                    Category(name="Estilo de Vida / Lazer", bucket=BudgetBucket.ESTILO_VIDA_30, flow_type=FlowType.SAIDA),
+                    Category(name="Educação", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
+                    Category(name="Combustível", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
+                    Category(name="Manutenção Carro", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
+                    Category(name="Internet", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
+                    Category(name="Tarifas e Seguros", bucket=BudgetBucket.ESSENCIAL_50, flow_type=FlowType.SAIDA),
+
+                    # Estilo de Vida (30%)
+                    Category(name="Enxoval", bucket=BudgetBucket.ESTILO_VIDA_30, flow_type=FlowType.SAIDA),
+                    Category(name="Lazer", bucket=BudgetBucket.ESTILO_VIDA_30, flow_type=FlowType.SAIDA),
+                    Category(name="Assinaturas", bucket=BudgetBucket.ESTILO_VIDA_30, flow_type=FlowType.SAIDA),
+                    Category(name="Transporte", bucket=BudgetBucket.ESTILO_VIDA_30, flow_type=FlowType.SAIDA),
                     Category(name="Presentes", bucket=BudgetBucket.ESTILO_VIDA_30, flow_type=FlowType.SAIDA),
-                    Category(name="Metas / Capitalização", bucket=BudgetBucket.METAS_20, flow_type=FlowType.SAIDA),
+                    Category(name="Ajuda", bucket=BudgetBucket.ESTILO_VIDA_30, flow_type=FlowType.SAIDA),
+                    Category(name="Viagem", bucket=BudgetBucket.ESTILO_VIDA_30, flow_type=FlowType.SAIDA),
+
+                    # Metas e Investimentos (20%)
+                    Category(name="Reserva de Emergência", bucket=BudgetBucket.METAS_20, flow_type=FlowType.SAIDA),
+                    Category(name="Caixinha", bucket=BudgetBucket.METAS_20, flow_type=FlowType.SAIDA),
+                    Category(name="Capitalização", bucket=BudgetBucket.METAS_20, flow_type=FlowType.SAIDA),
+                    Category(name="Fundo Imobiliário", bucket=BudgetBucket.METAS_20, flow_type=FlowType.SAIDA),
                 ]
             )
 
@@ -68,6 +87,7 @@ async def add_security_headers(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
 
 
@@ -83,11 +103,3 @@ def health_check():
 
 app.include_router(transactions.router)
 app.include_router(dashboard.router)
-
-@app.middleware("http")
-async def add_security_headers(request: Request, call_next):
-    response = await call_next(request)
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    return response
