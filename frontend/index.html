@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#020617" />
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline'; connect-src 'self' http://127.0.0.1:8000 http://localhost:8000 http://*:8000; img-src 'self' data:;" />
+  <title>Controle Financeiro</title>
+  <link rel="manifest" href="/manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen pb-24">
+
+  <!-- Cabeçalho + Seletor de Competência (Mês / Ano) -->
+  <header class="sticky top-0 z-20 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-base font-bold tracking-tight text-white">Controle Financeiro</h1>
+        <p class="text-xs text-slate-400">Competência &amp; Orçamento 50/30/20</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <select id="sel-month" aria-label="Mês de competência"
+          class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-sm font-medium text-white focus:outline-none focus:border-emerald-400">
+          <option value="1">Jan</option>
+          <option value="2">Fev</option>
+          <option value="3">Mar</option>
+          <option value="4">Abr</option>
+          <option value="5">Mai</option>
+          <option value="6">Jun</option>
+          <option value="7">Jul</option>
+          <option value="8">Ago</option>
+          <option value="9">Set</option>
+          <option value="10">Out</option>
+          <option value="11">Nov</option>
+          <option value="12">Dez</option>
+        </select>
+        <select id="sel-year" aria-label="Ano de competência"
+          class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-2 text-sm font-medium text-white focus:outline-none focus:border-emerald-400">
+          <option value="2025">2025</option>
+          <option value="2026">2026</option>
+          <option value="2027">2027</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-xl mx-auto px-4 pt-4 space-y-5">
+
+    <!-- Abas de Navegação -->
+    <div class="grid grid-cols-3 gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
+      <button type="button" data-tab="dashboard" class="tab-btn py-2.5 rounded-lg text-sm font-semibold bg-emerald-500 text-slate-950 transition">
+        Painel
+      </button>
+      <button type="button" data-tab="new-tx" class="tab-btn py-2.5 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition">
+        + Lançar
+      </button>
+      <button type="button" data-tab="list" class="tab-btn py-2.5 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition">
+        Extrato
+      </button>
+    </div>
+
+    <!-- Mensagem de feedback -->
+    <div id="feedback-banner" class="hidden rounded-xl px-4 py-3 text-sm font-medium border"></div>
+
+    <!-- ABA 1: DASHBOARD -->
+    <section id="view-dashboard" class="space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs uppercase tracking-wider text-slate-400">Saldo Atual (Efetivado)</span>
+          <span id="dash-competence-label" class="text-xs font-medium text-emerald-400"></span>
+        </div>
+        <div id="dash-balance" class="text-3xl font-extrabold text-white">R$ 0,00</div>
+
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3">
+            <div class="text-xs text-slate-400">Entradas</div>
+            <div id="dash-income" class="text-base font-bold text-emerald-400 mt-0.5">R$ 0,00</div>
+          </div>
+          <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3">
+            <div class="text-xs text-slate-400">Saídas</div>
+            <div id="dash-expense" class="text-base font-bold text-rose-400 mt-0.5">R$ 0,00</div>
+          </div>
+        </div>
+
+        <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl px-3.5 py-2.5 flex items-center justify-between text-xs">
+          <span class="text-amber-200">Pendentes (fora do saldo efetivado)</span>
+          <span id="dash-pending" class="font-bold text-amber-300">Saídas: R$ 0,00 · Entradas: R$ 0,00</span>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-bold text-white">Entradas vs. Saídas</h2>
+        <div class="space-y-2.5">
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-emerald-400 font-medium">Entradas</span>
+              <span id="bar-income-label" class="text-slate-300">R$ 0,00</span>
+            </div>
+            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+              <div id="bar-income" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-rose-400 font-medium">Saídas</span>
+              <span id="bar-expense-label" class="text-slate-300">R$ 0,00</span>
+            </div>
+            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden">
+              <div id="bar-expense" class="h-full bg-rose-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-white">Distribuição 50 / 30 / 20</h2>
+          <span class="text-xs text-slate-400">% sobre entradas</span>
+        </div>
+        <div id="buckets-container" class="space-y-3"></div>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-bold text-white">Saídas por Categoria</h2>
+        <div id="categories-breakdown" class="divide-y divide-slate-800 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- ABA 2: NOVO LANÇAMENTO -->
+    <section id="view-new-tx" class="hidden">
+      <form id="tx-form" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+        <h2 class="text-base font-bold text-white">Novo Lançamento</h2>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="btn-type-saida" data-flow="Saída"
+            class="flow-btn py-3 rounded-xl font-bold text-sm bg-rose-500 text-white border border-rose-400">
+            Saída
+          </button>
+          <button type="button" id="btn-type-entrada" data-flow="Entrada"
+            class="flow-btn py-3 rounded-xl font-bold text-sm bg-slate-800 text-slate-300 border border-slate-700">
+            Entrada
+          </button>
+        </div>
+        <input type="hidden" id="tx-flow-type" value="Saída" />
+
+        <div>
+          <label for="tx-amount" class="block text-xs font-medium text-slate-300 mb-1">Valor (R$)</label>
+          <input id="tx-amount" type="text" inputmode="decimal" placeholder="0,00" required
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-xl font-bold text-white focus:outline-none focus:border-emerald-400" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="tx-date" class="block text-xs font-medium text-slate-300 mb-1">Data</label>
+            <input id="tx-date" type="date" required
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400" />
+          </div>
+          <div>
+            <label for="tx-status" class="block text-xs font-medium text-slate-300 mb-1">Status</label>
+            <select id="tx-status"
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400">
+              <option value="Pago / Recebido">Pago / Recebido</option>
+              <option value="Pendente">Pendente</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="tx-category" class="block text-xs font-medium text-slate-300 mb-1">Categoria</label>
+            <select id="tx-category" required
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400"></select>
+          </div>
+          <div>
+            <label for="tx-payment" class="block text-xs font-medium text-slate-300 mb-1">Forma de Pagamento</label>
+            <select id="tx-payment" required
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400"></select>
+          </div>
+        </div>
+
+        <div>
+          <label for="tx-description" class="block text-xs font-medium text-slate-300 mb-1">Descrição</label>
+          <input id="tx-description" type="text" maxlength="140" placeholder="Ex.: Mercado, Farmácia, Salário..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-400" />
+        </div>
+
+        <details class="bg-slate-950/60 border border-slate-800 rounded-xl p-3">
+          <summary class="text-xs font-medium text-slate-300 cursor-pointer">
+            Ajustar competência manualmente (opcional)
+          </summary>
+          <div class="grid grid-cols-2 gap-3 mt-3">
+            <div>
+              <label for="tx-comp-month" class="block text-xs text-slate-400 mb-1">Mês Comp.</label>
+              <select id="tx-comp-month" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white">
+                <option value="">Automático</option>
+                <option value="1">01 - Jan</option>
+                <option value="2">02 - Fev</option>
+                <option value="3">03 - Mar</option>
+                <option value="4">04 - Abr</option>
+                <option value="5">05 - Mai</option>
+                <option value="6">06 - Jun</option>
+                <option value="7">07 - Jul</option>
+                <option value="8">08 - Ago</option>
+                <option value="9">09 - Set</option>
+                <option value="10">10 - Out</option>
+                <option value="11">11 - Nov</option>
+                <option value="12">12 - Dez</option>
+              </select>
+            </div>
+            <div>
+              <label for="tx-comp-year" class="block text-xs text-slate-400 mb-1">Ano Comp.</label>
+              <input id="tx-comp-year" type="number" min="2000" max="2100" placeholder="Ex.: 2026"
+                class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-sm text-white" />
+            </div>
+          </div>
+        </details>
+
+        <button type="submit"
+          class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">
+          Salvar Lançamento
+        </button>
+      </form>
+    </section>
+
+    <!-- ABA 3: EXTRATO DA COMPETÊNCIA -->
+    <section id="view-list" class="hidden space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-white">Lançamentos da Competência</h2>
+        <select id="filter-status" aria-label="Filtrar por status"
+          class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+          <option value="">Todos os status</option>
+          <option value="Pago / Recebido">Pago / Recebido</option>
+          <option value="Pendente">Pendente</option>
+        </select>
+      </div>
+      <div id="tx-list" class="space-y-2.5"></div>
+    </section>
+
+  </main>
+
+  <button type="button" id="fab-new" aria-label="Novo lançamento"
+    class="fixed bottom-5 right-5 z-30 w-14 h-14 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-2xl shadow-lg flex items-center justify-center transition">
+    +
+  </button>
+
+  <script>
+    const API_BASE = `${window.location.protocol}//${window.location.hostname}:8000`;
+    let categoriesCache = [];
+    let paymentsCache = [];
+
+    const fmtBRL = (val) =>
+      Number(val || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+    const escapeHtml = (str) =>
+      String(str ?? "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+
+    function showFeedback(message, isError = false) {
+      const el = document.getElementById("feedback-banner");
+      el.textContent = message;
+      el.className = `rounded-xl px-4 py-3 text-sm font-medium border ${
+        isError
+          ? "bg-rose-500/15 border-rose-500/40 text-rose-200"
+          : "bg-emerald-500/15 border-emerald-500/40 text-emerald-200"
+      }`;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 3500);
+    }
+
+    function parseDecimalInput(raw) {
+      const normalized = String(raw || "").trim().replace(",", ".");
+      const num = Number(normalized);
+      if (!Number.isFinite(num) || num <= 0) return null;
+      return num.toFixed(2);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll("section[id^='view-']").forEach((sec) => sec.classList.add("hidden"));
+      document.getElementById(`view-${tabName}`).classList.remove("hidden");
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = `tab-btn py-2.5 rounded-lg text-sm font-semibold transition ${
+          active ? "bg-emerald-500 text-slate-950" : "text-slate-300 hover:text-white"
+        }`;
+      });
+
+      if (tabName === "dashboard") loadDashboard();
+      if (tabName === "list") loadTransactions();
+    }
+
+    function populateCategorySelect() {
+      const flowType = document.getElementById("tx-flow-type").value;
+      const sel = document.getElementById("tx-category");
+      const filtered = categoriesCache.filter((c) => c.flow_type === flowType);
+      sel.innerHTML = filtered
+        .map((c) => `<option value="${Number(c.id)}">${escapeHtml(c.name)}</option>`)
+        .join("");
+    }
+
+    async function loadMeta() {
+      const [catsRes, paysRes] = await Promise.all([
+        fetch(`${API_BASE}/categories`),
+        fetch(`${API_BASE}/payment-methods`),
+      ]);
+      categoriesCache = await catsRes.json();
+      paymentsCache = await paysRes.json();
+
+      populateCategorySelect();
+      document.getElementById("tx-payment").innerHTML = paymentsCache
+        .map((p) => `<option value="${Number(p.id)}">${escapeHtml(p.name)}</option>`)
+        .join("");
+    }
+
+    async function loadDashboard() {
+      const month = document.getElementById("sel-month").value;
+      const year = document.getElementById("sel-year").value;
+      const res = await fetch(`${API_BASE}/dashboard?month=${month}&year=${year}`);
+      if (!res.ok) return showFeedback("Erro ao carregar painel.", true);
+      const data = await res.json();
+
+      document.getElementById("dash-competence-label").textContent =
+        `Comp. ${String(data.month).padStart(2, "0")}/${data.year}`;
+      document.getElementById("dash-balance").textContent = fmtBRL(data.current_balance);
+      document.getElementById("dash-income").textContent = fmtBRL(data.total_income);
+      document.getElementById("dash-expense").textContent = fmtBRL(data.total_expense);
+      document.getElementById("dash-pending").textContent =
+        `Saídas: ${fmtBRL(data.pending_expense)} · Entradas: ${fmtBRL(data.pending_income)}`;
+
+      const maxFlow = Math.max(data.total_income, data.total_expense, 1);
+      const incPct = Math.min(100, Math.round((data.total_income / maxFlow) * 100));
+      const expPct = Math.min(100, Math.round((data.total_expense / maxFlow) * 100));
+      document.getElementById("bar-income").style.width = `${incPct}%`;
+      document.getElementById("bar-expense").style.width = `${expPct}%`;
+      document.getElementById("bar-income-label").textContent = fmtBRL(data.total_income);
+      document.getElementById("bar-expense-label").textContent = fmtBRL(data.total_expense);
+
+      const bucketsEl = document.getElementById("buckets-container");
+      bucketsEl.innerHTML = (data.buckets_50_30_20 || [])
+        .map((b) => {
+          const widthPct = Math.min(100, Math.max(0, b.pct_of_income));
+          return `
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-medium text-slate-200">${escapeHtml(b.bucket)}</span>
+                <span class="text-slate-400">${fmtBRL(b.spent)} (${b.pct_of_income}%)</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-sky-400 rounded-full" style="width: ${widthPct}%"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      const catsEl = document.getElementById("categories-breakdown");
+      if (!data.by_category || data.by_category.length === 0) {
+        catsEl.innerHTML = `<p class="py-3 text-xs text-slate-400">Nenhuma saída efetivada nesta competência.</p>`;
+      } else {
+        catsEl.innerHTML = data.by_category
+          .map((c) => `
+            <div class="py-2.5 flex items-center justify-between gap-2">
+              <div>
+                <div class="font-medium text-white">${escapeHtml(c.category)}</div>
+                <div class="text-xs text-slate-400">${escapeHtml(c.bucket)} · ${c.pct_of_income}%</div>
+              </div>
+              <div class="font-bold text-rose-300">${fmtBRL(c.amount)}</div>
+            </div>
+          `)
+          .join("");
+      }
+    }
+
+    async function loadTransactions() {
+      const month = document.getElementById("sel-month").value;
+      const year = document.getElementById("sel-year").value;
+      const statusVal = document.getElementById("filter-status").value;
+
+      let url = `${API_BASE}/transactions?month=${month}&year=${year}`;
+      if (statusVal) url += `&status=${encodeURIComponent(statusVal)}`;
+
+      const res = await fetch(url);
+      if (!res.ok) return showFeedback("Erro ao carregar lançamentos.", true);
+      const txs = await res.json();
+
+      const catMap = Object.fromEntries(categoriesCache.map((c) => [c.id, c.name]));
+      const payMap = Object.fromEntries(paymentsCache.map((p) => [p.id, p.name]));
+
+      const listEl = document.getElementById("tx-list");
+      if (txs.length === 0) {
+        listEl.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-xl p-4 text-xs text-slate-400">Nenhum lançamento encontrado para esta competência.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = txs
+        .map((tx) => {
+          const isEntrada = tx.flow_type === "Entrada";
+          const isPending = tx.status === "Pendente";
+          const nextStatus = isPending ? "Pago / Recebido" : "Pendente";
+          return `
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-white truncate">${escapeHtml(tx.description || catMap[tx.category_id] || "Lançamento")}</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full font-semibold ${
+                    isPending ? "bg-amber-500/20 text-amber-300" : "bg-emerald-500/20 text-emerald-300"
+                  }">${escapeHtml(tx.status)}</span>
+                </div>
+                <div class="text-xs text-slate-400 mt-0.5">
+                  ${escapeHtml(tx.date)} · ${escapeHtml(catMap[tx.category_id] || "")} · ${escapeHtml(payMap[tx.payment_method_id] || "")}
+                </div>
+              </div>
+              <div class="text-right shrink-0 space-y-1.5">
+                <div class="text-sm font-extrabold ${isEntrada ? "text-emerald-400" : "text-rose-400"}">
+                  ${isEntrada ? "+" : "-"} ${fmtBRL(tx.amount)}
+                </div>
+                <div class="flex items-center justify-end gap-1.5">
+                  <button type="button" data-action="toggle" data-id="${Number(tx.id)}" data-next-status="${escapeHtml(nextStatus)}"
+                    class="text-[11px] px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200">
+                    ${isPending ? "Confirmar" : "Pendente"}
+                  </button>
+                  <button type="button" data-action="delete" data-id="${Number(tx.id)}"
+                    class="text-[11px] px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-300">
+                    Excluir
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    async function toggleStatus(id, newStatus) {
+      const res = await fetch(`${API_BASE}/transactions/${id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (!res.ok) return showFeedback("Erro ao atualizar status.", true);
+      showFeedback("Status atualizado.");
+      loadTransactions();
+    }
+
+    async function deleteTx(id) {
+      const res = await fetch(`${API_BASE}/transactions/${id}`, { method: "DELETE" });
+      if (!res.ok) return showFeedback("Erro ao excluir lançamento.", true);
+      showFeedback("Lançamento removido.");
+      loadTransactions();
+    }
+
+    document.getElementById("tx-list").addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const id = Number(btn.dataset.id);
+      if (!Number.isInteger(id) || id <= 0) return;
+
+      if (btn.dataset.action === "toggle") {
+        await toggleStatus(id, btn.dataset.nextStatus);
+      } else if (btn.dataset.action === "delete") {
+        await deleteTx(id);
+      }
+    });
+
+    document.querySelectorAll(".tab-btn").forEach((btn) =>
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab))
+    );
+    document.getElementById("fab-new").addEventListener("click", () => switchTab("new-tx"));
+
+    document.querySelectorAll(".flow-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const flow = btn.dataset.flow;
+        document.getElementById("tx-flow-type").value = flow;
+        document.getElementById("btn-type-saida").className =
+          `flow-btn py-3 rounded-xl font-bold text-sm border ${
+            flow === "Saída"
+              ? "bg-rose-500 text-white border-rose-400"
+              : "bg-slate-800 text-slate-300 border-slate-700"
+          }`;
+        document.getElementById("btn-type-entrada").className =
+          `flow-btn py-3 rounded-xl font-bold text-sm border ${
+            flow === "Entrada"
+              ? "bg-emerald-500 text-slate-950 border-emerald-400"
+              : "bg-slate-800 text-slate-300 border-slate-700"
+          }`;
+        populateCategorySelect();
+      });
+    });
+
+    document.getElementById("tx-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const amountStr = parseDecimalInput(document.getElementById("tx-amount").value);
+      if (!amountStr) {
+        return showFeedback("Informe um valor válido maior que zero.", true);
+      }
+
+      const compMonthRaw = document.getElementById("tx-comp-month").value;
+      const compYearRaw = document.getElementById("tx-comp-year").value;
+      if ((compMonthRaw && !compYearRaw) || (!compMonthRaw && compYearRaw)) {
+        return showFeedback("Preencha mês e ano de competência juntos ou deixe ambos em automático.", true);
+      }
+
+      const payload = {
+        date: document.getElementById("tx-date").value,
+        flow_type: document.getElementById("tx-flow-type").value,
+        category_id: Number(document.getElementById("tx-category").value),
+        payment_method_id: Number(document.getElementById("tx-payment").value),
+        description: document.getElementById("tx-description").value,
+        status: document.getElementById("tx-status").value,
+        amount: amountStr,
+      };
+
+      if (compMonthRaw && compYearRaw) {
+        payload.competence_month = Number(compMonthRaw);
+        payload.competence_year = Number(compYearRaw);
+      }
+
+      const res = await fetch(`${API_BASE}/transactions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        return showFeedback(err.detail || "Falha ao salvar lançamento.", true);
+      }
+
+      const created = await res.json();
+      document.getElementById("tx-amount").value = "";
+      document.getElementById("tx-description").value = "";
+      document.getElementById("tx-comp-month").value = "";
+      document.getElementById("tx-comp-year").value = "";
+
+      showFeedback(
+        `Salvo na competência ${String(created.competence_month).padStart(2, "0")}/${created.competence_year}!`
+      );
+      switchTab("dashboard");
+    });
+
+    document.getElementById("sel-month").addEventListener("change", () => {
+      if (!document.getElementById("view-dashboard").classList.contains("hidden")) loadDashboard();
+      if (!document.getElementById("view-list").classList.contains("hidden")) loadTransactions();
+    });
+    document.getElementById("sel-year").addEventListener("change", () => {
+      if (!document.getElementById("view-dashboard").classList.contains("hidden")) loadDashboard();
+      if (!document.getElementById("view-list").classList.contains("hidden")) loadTransactions();
+    });
+    document.getElementById("filter-status").addEventListener("change", loadTransactions);
+
+    (async function init() {
+      const now = new Date();
+      const todayIso = now.toISOString().slice(0, 10);
+      document.getElementById("tx-date").value = todayIso;
+      document.getElementById("sel-month").value = String(now.getMonth() + 1);
+      document.getElementById("sel-year").value = String(now.getFullYear());
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      }
+
+      await loadMeta();
+      await loadDashboard();
+    })();
+  </script>
+</body>
+</html>
